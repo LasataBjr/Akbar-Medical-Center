@@ -60,16 +60,6 @@ The public website will support **English and Nepali** languages.
 
 -   Visual Studio Code
 
-## User Roles
-
-The system will have three primary access levels:
-
-| Role | Responsibilities |
-| --- | --- |
-| Super Admin | Technical administration, system configuration, user access and project maintenance |
-| Admin | Hospital management, staff management, services, appointments and operational settings |
-| Receptionist | Appointment handling, patient records and daily reception operations |
-
 Patients will be able to book appointments without creating an account.
 
 ## Core Features
