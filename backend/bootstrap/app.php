@@ -12,7 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
-        //
+        $middleware->statefulApi(); // Enable stateful API for session-based authentication
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
