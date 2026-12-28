@@ -22,6 +22,7 @@ class NotificationLog extends Model
         'call_outcome',
         'recorded_by_user_id',
         'attempted_at',
+        'notes',
     ];
 
     protected function casts(): array

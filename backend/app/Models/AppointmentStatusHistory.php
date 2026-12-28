@@ -19,8 +19,7 @@ class AppointmentStatusHistory extends Model
         'changed_by_user_id',
         'reason',
         'previous_scheduled_at',
-        'new_scheduled_at',
-        'created_at',
+        'new_scheduled_at',        
     ];
 
     protected function casts(): array

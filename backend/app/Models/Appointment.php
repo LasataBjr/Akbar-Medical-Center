@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Str;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -12,14 +13,12 @@ class Appointment extends Model
     use HasFactory;
 
     protected $fillable = [
-        'booking_reference',
         'patient_id',
         'service_id',
         'time_slot_id',
         'created_by_user_id',
         'booking_type',
         'booking_channel',
-        'status',
         'preferred_date',
         'scheduled_at',
         'locale',
@@ -76,5 +75,21 @@ class Appointment extends Model
     public function notificationLogs(): HasMany
     {
         return $this->hasMany(NotificationLog::class);
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Appointment $appointment) {
+            if (blank($appointment->booking_reference)) {
+                do {
+                    $reference = 'AMC-' . now()->format('Ymd')
+                        . '-' . Str::upper(Str::random(8));
+                } while (
+                    static::where('booking_reference', $reference)->exists()
+                );
+
+                $appointment->booking_reference = $reference;
+            }
+        });
     }
 }
