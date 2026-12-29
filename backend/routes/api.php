@@ -14,6 +14,9 @@ use App\Http\Controllers\Api\V1\Public\ContentPageController;
 use App\Http\Controllers\Api\V1\Public\ContactMessageController;
 use App\Http\Controllers\Api\V1\Public\StaffController;
 
+//Admin
+use App\Http\Controllers\Api\V1\Admin\DashboardController;
+
 
 Route::prefix('v1')->group(function () {
 
@@ -49,5 +52,12 @@ Route::prefix('v1')->group(function () {
     
         Route::post('/contact-messages', [ContactMessageController::class, 'store'])->middleware('throttle:3,1,contact');
     });
+
+    //Admin routes
+    Route::prefix('admin')->middleware(['auth:sanctum', 'role:Super Admin|Admin',])
+    ->group(function () {
+        Route::get('/dashboard', [DashboardController::class, 'index']);
+    });
+
 
 });
