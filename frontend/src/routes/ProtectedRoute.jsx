@@ -1,9 +1,10 @@
 
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { getDashboardPath } from './getDashboardPath';
 
-const ProtectedRoute = () => {
-    const { isAuthenticated, isLoading } = useAuth();
+const ProtectedRoute = ({ allowedRoles }) => {
+    const { user, isAuthenticated, isLoading } = useAuth();
 
     if (isLoading) {
         return (
@@ -15,6 +16,20 @@ const ProtectedRoute = () => {
 
     if (!isAuthenticated) {
         return <Navigate to="/admin/login" replace />;
+    }
+
+    // Check whether the authenticated user has an allowed role.
+    const hasAllowedRole = allowedRoles?.some((role) =>
+        user?.roles?.includes(role)
+    );
+
+    if (allowedRoles && !hasAllowedRole) {
+        return (
+            <Navigate
+                to={getDashboardPath(user)}
+                replace
+            />
+        );
     }
 
     return <Outlet />;

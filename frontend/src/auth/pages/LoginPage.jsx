@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { getDashboardPath } from '../../routes/getDashboardPath';
 
 const LoginPage = () => {
     const navigate = useNavigate();
@@ -31,9 +32,9 @@ const LoginPage = () => {
         setIsSubmitting(true);
 
         try {
-            await login(formData);
+            const authenticatedUser = await login(formData);
 
-            navigate('/admin/dashboard', {
+            navigate(getDashboardPath(authenticatedUser), {
                 replace: true,
             });
         } catch (error) {

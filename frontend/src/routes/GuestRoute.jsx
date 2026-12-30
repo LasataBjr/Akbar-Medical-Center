@@ -1,9 +1,10 @@
 
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { getDashboardPath } from './getDashboardPath';
 
 const GuestRoute = () => {
-    const { isAuthenticated, isLoading } = useAuth();
+    const { user, isAuthenticated, isLoading } = useAuth();
 
     if (isLoading) {
         return (
@@ -14,7 +15,12 @@ const GuestRoute = () => {
     }
 
     if (isAuthenticated) {
-        return <Navigate to="/admin/dashboard" replace />;
+        return (
+            <Navigate
+                to={getDashboardPath(user)}
+                replace
+            />
+        );
     }
 
     return <Outlet />;
