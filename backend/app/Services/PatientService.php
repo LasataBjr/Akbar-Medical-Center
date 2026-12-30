@@ -57,6 +57,20 @@ class PatientService
     }
 
     /**
+     * Find an existing patient for a staff-created appointment.
+     *
+     * Only active patient records can be selected.
+     * Merged patient records cannot be used directly.
+     */
+    public function findForStaffBooking(int $patientId): Patient
+    {
+        return Patient::query()
+            ->whereKey($patientId)
+            ->whereNull('merged_into_patient_id')
+            ->firstOrFail();
+    }
+
+    /**
      * Find possible duplicate patients for staff review.
      *
      * This method never merges patient records.

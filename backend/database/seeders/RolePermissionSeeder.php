@@ -11,17 +11,12 @@ class RolePermissionSeeder extends Seeder
 {
     public function run(): void
     {
-        // Clear cached permissions before updating them.
-        app()[PermissionRegistrar::class]->forgetCachedPermissions();
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->forgetCachedPermissions();
 
-        /*
-        |--------------------------------------------------------------------------
-        | 1. Define all application permissions
-        |--------------------------------------------------------------------------
-        */
+        // 1. Define all application permissions.
 
         $permissions = [
-            // Dashboard
             'view dashboard',
 
             // Appointments
@@ -38,24 +33,36 @@ class RolePermissionSeeder extends Seeder
             'view patient history',
             'manage patient consents',
 
+            // Service categories
+            'view service categories',
+            'create service categories',
+            'update service categories',
+            'deactivate service categories',
+
             // Services
             'view services',
             'create services',
             'update services',
             'delete services',
 
-            // Schedules and time slots
+            // Schedules
             'view schedules',
             'manage schedules',
             'manage time slots',
 
-            // Staff
+            // Public staff profiles
             'view staff',
             'create staff',
             'update staff',
             'deactivate staff',
 
-            // Website content
+            // Staff login accounts
+            'view staff accounts',
+            'create staff accounts',
+            'update staff accounts',
+            'deactivate staff accounts',
+
+            // Website
             'manage content',
             'manage contact messages',
 
@@ -64,19 +71,24 @@ class RolePermissionSeeder extends Seeder
             'manage notification logs',
             'record communication outcomes',
 
-            // Reports
+            // Reports and exports
             'view reports',
             'export reports',
+            'export appointments',
+            'export patients',
 
-            // Audit
+            // Operational audit
             'view audit logs',
 
-            // Technical settings
+            // Developer
+            'view developer dashboard',
+            'manage admin accounts',
             'manage system settings',
             'manage project status',
+            'view system health',
+            'view technical audit logs',
         ];
 
-        // Create permissions if they do not already exist.
         foreach ($permissions as $permission) {
             Permission::firstOrCreate([
                 'name' => $permission,
@@ -84,11 +96,7 @@ class RolePermissionSeeder extends Seeder
             ]);
         }
 
-        /*
-        |--------------------------------------------------------------------------
-        | 2. Create the three default roles
-        |--------------------------------------------------------------------------
-        */
+        // 2. Create default roles.
 
         $superAdmin = Role::firstOrCreate([
             'name' => 'Super Admin',
@@ -105,97 +113,121 @@ class RolePermissionSeeder extends Seeder
             'guard_name' => 'web',
         ]);
 
-        /*
-        |--------------------------------------------------------------------------
-        | 3. Assign permissions to Super Admin
-        |--------------------------------------------------------------------------
-        */
+        // 3. Super Admin: technical project management only.
 
-        $superAdmin->syncPermissions(
-            Permission::where('guard_name', 'web')->get()
-        );
+        $superAdminPermissions = [
+            'view dashboard',
+            'view developer dashboard',
+            'manage admin accounts',
+            'manage system settings',
+            'manage project status',
+            'view system health',
+            'view technical audit logs',
+        ];
 
-        /*
-        |--------------------------------------------------------------------------
-        | 4. Assign permissions to Admin
-        |--------------------------------------------------------------------------
-        */
+        $superAdmin->syncPermissions($superAdminPermissions);
+
+        // 4. Admin: Hospital Management.
 
         $adminPermissions = [
             'view dashboard',
 
+            // Appointments
             'view appointments',
             'create appointments',
             'update appointments',
             'manage appointment status',
             'reschedule appointments',
 
+            // Patients
             'view patients',
             'create patients',
             'update patients',
             'view patient history',
             'manage patient consents',
 
+            // Service categories
+            'view service categories',
+            'create service categories',
+            'update service categories',
+            'deactivate service categories',
+
+            // Services
             'view services',
             'create services',
             'update services',
             'delete services',
 
+            // Schedules
             'view schedules',
             'manage schedules',
             'manage time slots',
 
+            // Public staff profiles
             'view staff',
             'create staff',
             'update staff',
             'deactivate staff',
 
+            // Receptionist accounts
+            'view staff accounts',
+            'create staff accounts',
+            'update staff accounts',
+            'deactivate staff accounts',
+
+            // Website
             'manage content',
             'manage contact messages',
 
+            // Notifications
             'view notification logs',
             'manage notification logs',
             'record communication outcomes',
 
+            // Reports and exports
             'view reports',
             'export reports',
+            'export appointments',
+            'export patients',
 
+            // Audit
             'view audit logs',
         ];
 
         $admin->syncPermissions($adminPermissions);
 
-        /*
-        |--------------------------------------------------------------------------
-        | 5. Assign permissions to Receptionist
-        |--------------------------------------------------------------------------
-        */
+        // 5. Receptionist: daily reception operations.
 
         $receptionistPermissions = [
             'view dashboard',
 
+            // Appointments
             'view appointments',
             'create appointments',
             'update appointments',
             'manage appointment status',
             'reschedule appointments',
 
+            // Patients
             'view patients',
             'create patients',
             'update patients',
             'view patient history',
             'manage patient consents',
 
+            // Services and schedules
             'view services',
             'view schedules',
 
+            // Notifications
             'view notification logs',
             'record communication outcomes',
         ];
 
         $receptionist->syncPermissions($receptionistPermissions);
 
-        // Clear cached permissions after updating roles.
-        app()[PermissionRegistrar::class]->forgetCachedPermissions();
+        // 6. Clear permission cache.
+
+        $registrar->forgetCachedPermissions();
     }
 }

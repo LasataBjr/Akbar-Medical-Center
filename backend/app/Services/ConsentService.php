@@ -16,10 +16,6 @@ class ConsentService
 
     /**
      * Record required appointment-processing consent.
-     *
-     * Online users cannot record a declined consent through
-     * this method. An unchecked online checkbox must fail
-     * validation before patient or appointment creation.
      */
     public function recordAppointmentConsent(
         Patient $patient,
@@ -41,7 +37,10 @@ class ConsentService
                 'string',
                 'max:30',
             ],
-            'notes' => ['nullable', 'string'],
+            'notes' => [
+                'nullable',
+                'string',
+            ],
         ])->validate();
 
         if (
@@ -68,8 +67,8 @@ class ConsentService
     }
 
     /**
-     * Record optional marketing consent only when the
-     * patient was asked and provided an answer.
+     * Record marketing consent only when the patient
+     * was asked and provided an answer.
      *
      * Returns null when the patient was not asked.
      */
@@ -80,27 +79,40 @@ class ConsentService
         ?int $recordedByUserId = null
     ): ?PatientConsent {
         $validated = Validator::make($data, [
-            'was_asked' => ['required', 'boolean'],
-            
+            'was_asked' => [
+                'required',
+                'boolean',
+            ],
+
             'consent_method' => [
                 'required_if:was_asked,true',
                 'nullable',
                 'in:online,in_person,phone',
             ],
+
             'notice_version' => [
                 'required_if:was_asked,true',
                 'nullable',
                 'string',
                 'max:30',
             ],
+
             'answer' => [
                 'required_if:was_asked,true',
                 'nullable',
                 'in:accepted,declined',
             ],
-            'notes' => ['nullable', 'string'],
+
+            'notes' => [
+                'nullable',
+                'string',
+            ],
         ])->validate();
 
+        /*
+         * If the patient was not asked, no marketing
+         * consent record should be created.
+         */
         if (!$validated['was_asked']) {
             if (filled($validated['answer'] ?? null)) {
                 throw ValidationException::withMessages([
@@ -146,31 +158,67 @@ class ConsentService
         ?int $recordedByUserId,
         ?string $notes
     ): PatientConsent {
-        
-        if (($method === 'online') !== ($recordedByUserId === null)) {
+
+        /*
+         * Online consent must not be attributed to a staff member.
+         * In-person and phone consent must have a staff member.
+         */
+        if (
+            ($method === 'online' && $recordedByUserId !== null)
+            || ($method !== 'online' && $recordedByUserId === null)
+        ) {
             throw ValidationException::withMessages([
-                'consent_method' => 'Staff are required for in-person and phone consent only.',
+                'consent_method' => [
+                    'A staff account is required for in-person and phone consent. Online consent must not have a staff recorder.',
+                ],
             ]);
         }
 
-        if ($appointment && $appointment->patient_id !== $patient->id) {
+        /*
+         * Verify that the appointment belongs to this patient.
+         */
+        if (
+            $appointment
+            && (int) $appointment->patient_id !== (int) $patient->id
+        ) {
             throw ValidationException::withMessages([
-                'appointment_id' => 'This appointment belongs to another patient.',
+                'appointment_id' => [
+                    'This appointment belongs to another patient.',
+                ],
             ]);
         }
 
-        $noticeVersion = config('clinic.privacy_notice_version');
+        /*
+         * Use the active server-side privacy notice version.
+         * Reject a stale or mismatched version.
+         */
+        $currentNoticeVersion = (string) config(
+            'clinic.privacy_notice_version'
+        );
 
+        if (
+            $currentNoticeVersion === ''
+            || $noticeVersion !== $currentNoticeVersion
+        ) {
+            throw ValidationException::withMessages([
+                'notice_version' => [
+                    'The privacy notice version is outdated. Please refresh and try again.',
+                ],
+            ]);
+        }
+
+        /*
+         * Record the time of the patient's response,
+         * whether accepted or declined.
+         */
         return PatientConsent::create([
             'patient_id' => $patient->id,
             'appointment_id' => $appointment?->id,
             'consent_type' => $consentType,
             'consent_method' => $method,
-            'notice_version' => $noticeVersion,
+            'notice_version' => $currentNoticeVersion,
             'consent_status' => $status,
-            'consented_at' => $status === 'accepted'
-                ? now()
-                : null,
+            'consented_at' => now(),
             'recorded_by_user_id' => $recordedByUserId,
             'notes' => $notes,
         ]);
